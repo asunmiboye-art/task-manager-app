@@ -1,0 +1,21 @@
+# ArgoCD Application — tells ArgoCD what to deploy and where to deploy it
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: task-manager   # the name of this application inside ArgoCD
+  namespace: argocd    # ArgoCD itself lives in the argocd namespace and reads this resource from there
+spec:
+  project: default  # use the default ArgoCD project — no special permissions needed
+  source:
+    repoURL: https://github.com/asunmiboye-art/task-manager-app  # the GitHub repo ArgoCD watches for changes
+    targetRevision: HEAD                                           # always deploy from the latest commit on the default branch
+    path: helm                                                     # the folder inside the repo that contains the Helm chart
+  destination:
+    server: https://kubernetes.default.svc  # deploy into the same cluster ArgoCD is running in
+    namespace: task-manager                 # deploy all resources into this namespace
+  syncPolicy:
+    automated:
+      prune: true      # automatically delete resources in the cluster that no longer exist in Git
+      selfHeal: true   # automatically revert any manual changes made directly in the cluster back to what Git says
+    syncOptions:
+      - CreateNamespace=true  # automatically create the task-manager namespace if it doesn't exist yet

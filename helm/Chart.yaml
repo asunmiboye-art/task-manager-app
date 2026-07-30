@@ -1,0 +1,6 @@
+apiVersion: v2                        # Helm chart API version — v2 is required for Helm 3
+name: task-manager                    # the name of this Helm chart
+description: Task Manager Helm Chart  # human-readable description of what this chart deploys
+type: application                     # application type means this chart deploys actual workloads (not a library chart)
+version: 0.1.0                        # the chart version — increment this when you change the chart itself
+appVersion: "1.0.0"                   # the version of the application being deployed — for reference only

@@ -1,0 +1,25 @@
+backend:
+  image:
+    repository: ""       # ECR URL for the backend image — filled in by GitHub Actions during deployment
+    tag: "latest"        # image tag — GitHub Actions replaces this with the git commit SHA on each deploy
+  replicas: 2            # run 2 backend pods so if one crashes the other keeps serving traffic
+  port: 5000             # the port the Flask app listens on inside the container
+  env:
+    DATABASE_URL: ""     # PostgreSQL connection string — set to the RDS endpoint after terraform apply
+    REDIS_HOST: ""       # Redis hostname — set to the ElastiCache endpoint after terraform apply
+    REDIS_PORT: "6379"   # Redis port — 6379 is the default Redis port
+
+frontend:
+  image:
+    repository: ""       # ECR URL for the frontend image — filled in by GitHub Actions during deployment
+    tag: "latest"        # image tag — GitHub Actions replaces this with the git commit SHA on each deploy
+  replicas: 2            # run 2 frontend pods for availability
+  port: 80               # the port nginx listens on inside the container
+
+service:
+  type: ClusterIP        # ClusterIP means the service is only reachable inside the cluster — the Ingress handles external traffic
+
+ingress:
+  enabled: true                        # enable the Ingress resource to expose the app externally
+  className: nginx                     # use the nginx ingress controller to handle routing
+  host: task-manager.example.com       # the domain name the app will be accessible at — replace with your real domain

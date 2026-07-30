@@ -1,0 +1,60 @@
+name: Deploy Task Manager  # name shown in the GitHub Actions UI
+
+on:
+  push:
+    branches:
+      - main  # this pipeline only runs when code is pushed to the main branch
+
+env:
+  AWS_REGION: us-east-1              # the AWS region where ECR and EKS live
+  ECR_BACKEND: task-manager-backend  # the ECR repository name for the backend image
+  ECR_FRONTEND: task-manager-frontend  # the ECR repository name for the frontend image
+
+jobs:
+  build-and-push:
+    name: Build & Push to ECR
+    runs-on: ubuntu-latest  # run this job on a fresh Ubuntu GitHub Actions runner
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4  # pull the repository code onto the runner so we can build from it
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}          # AWS access key stored as a GitHub secret — never hardcoded
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}  # AWS secret key stored as a GitHub secret — never hardcoded
+          aws-region: ${{ env.AWS_REGION }}                            # the region set in the env block above
+
+      - name: Login to ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2  # authenticates Docker to push images to ECR — outputs the registry URL
+
+      - name: Build & push backend
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}  # the ECR registry URL from the login step
+        run: |
+          docker build -t $REGISTRY/$ECR_BACKEND:${{ github.sha }} ./app/backend  # build the backend image tagged with the git commit SHA
+          docker push $REGISTRY/$ECR_BACKEND:${{ github.sha }}                    # push the image to ECR
+
+      - name: Build & push frontend
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}  # the ECR registry URL from the login step
+        run: |
+          docker build -t $REGISTRY/$ECR_FRONTEND:${{ github.sha }} ./app/frontend  # build the frontend image tagged with the git commit SHA
+          docker push $REGISTRY/$ECR_FRONTEND:${{ github.sha }}                     # push the image to ECR
+
+      - name: Update Helm values with new image tags
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}  # the ECR registry URL from the login step
+        run: |
+          sed -i "s|repository: \"\"|repository: \"$REGISTRY/$ECR_BACKEND\"|" helm/values.yaml  # replace empty repository with the real ECR URL
+          sed -i "s|tag: \"latest\"|tag: \"${{ github.sha }}\"|" helm/values.yaml               # replace latest tag with the exact commit SHA
+
+      - name: Commit updated values.yaml
+        run: |
+          git config user.name "github-actions"                          # set git username for the commit
+          git config user.email "github-actions@github.com"             # set git email for the commit
+          git add helm/values.yaml                                       # stage the updated values file
+          git commit -m "ci: update image tags to ${{ github.sha }}"    # commit with a message showing which SHA was deployed
+          git push                                                        # push back to GitHub — ArgoCD detects this change and deploys

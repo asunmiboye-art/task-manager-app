@@ -1,0 +1,60 @@
+# Deployment — tells Kubernetes how to run the frontend pods
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend  # name of this deployment inside the Kubernetes cluster
+spec:
+  replicas: {{ .Values.frontend.replicas }}  # number of pods to run — comes from values.yaml
+  selector:
+    matchLabels:
+      app: frontend  # Kubernetes uses this label to know which pods belong to this deployment
+  template:
+    metadata:
+      labels:
+        app: frontend  # label applied to every pod created by this deployment
+    spec:
+      containers:
+        - name: frontend
+          image: "{{ .Values.frontend.image.repository }}:{{ .Values.frontend.image.tag }}"  # ECR image URL and tag from values.yaml
+          ports:
+            - containerPort: {{ .Values.frontend.port }}  # the port nginx listens on inside the container
+---
+# Service — gives the frontend pods a stable internal DNS name
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend  # other resources reach the frontend using this name
+spec:
+  selector:
+    app: frontend  # routes traffic to pods with this label
+  ports:
+    - port: {{ .Values.frontend.port }}        # the port the service listens on
+      targetPort: {{ .Values.frontend.port }}  # the port on the pod to forward traffic to
+---
+# Ingress — the entry point that routes external HTTP traffic into the cluster
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: task-manager
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /  # strip the path prefix before forwarding to the backend service
+spec:
+  ingressClassName: {{ .Values.ingress.className }}  # use the nginx ingress controller
+  rules:
+    - host: {{ .Values.ingress.host }}  # only handle traffic for this domain name
+      http:
+        paths:
+          - path: /          # route all root traffic to the frontend
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: {{ .Values.frontend.port }}
+          - path: /api       # route all /api traffic to the backend Flask app
+            pathType: Prefix
+            backend:
+              service:
+                name: backend
+                port:
+                  number: {{ .Values.backend.port }}

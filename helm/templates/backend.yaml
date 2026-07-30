@@ -1,0 +1,45 @@
+# Deployment — tells Kubernetes how to run the backend pods
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend  # name of this deployment inside the Kubernetes cluster
+spec:
+  replicas: {{ .Values.backend.replicas }}  # number of pods to run — comes from values.yaml
+  selector:
+    matchLabels:
+      app: backend  # Kubernetes uses this label to know which pods belong to this deployment
+  template:
+    metadata:
+      labels:
+        app: backend  # label applied to every pod created by this deployment
+    spec:
+      containers:
+        - name: backend
+          image: "{{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag }}"  # ECR image URL and tag from values.yaml
+          ports:
+            - containerPort: {{ .Values.backend.port }}  # the port Flask listens on inside the container
+          env:
+            - name: DATABASE_URL
+              value: {{ .Values.backend.env.DATABASE_URL | quote }}  # PostgreSQL connection string passed as environment variable
+            - name: REDIS_HOST
+              value: {{ .Values.backend.env.REDIS_HOST | quote }}    # Redis hostname passed as environment variable
+            - name: REDIS_PORT
+              value: {{ .Values.backend.env.REDIS_PORT | quote }}    # Redis port passed as environment variable
+          livenessProbe:
+            httpGet:
+              path: /health               # Kubernetes calls this endpoint to check if the pod is alive
+              port: {{ .Values.backend.port }}
+            initialDelaySeconds: 10       # wait 10 seconds after startup before checking — gives the app time to start
+            periodSeconds: 15             # check every 15 seconds — restart the pod if it fails
+---
+# Service — gives the backend pods a stable internal DNS name so other pods can reach them
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend  # other pods reach the backend using this name (e.g. http://backend:5000)
+spec:
+  selector:
+    app: backend  # routes traffic to pods with this label
+  ports:
+    - port: {{ .Values.backend.port }}        # the port the service listens on
+      targetPort: {{ .Values.backend.port }}  # the port on the pod to forward traffic to

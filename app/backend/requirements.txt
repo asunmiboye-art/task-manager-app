@@ -1,0 +1,7 @@
+flask==3.0.0              # the web framework that handles HTTP routes and responses
+flask-sqlalchemy==3.1.1   # connects Flask to PostgreSQL using Python classes instead of raw SQL
+flask-cors==4.0.0         # allows the frontend to make API calls from a different origin/port
+psycopg2-binary==2.9.9    # the PostgreSQL driver that SQLAlchemy uses under the hood
+redis==5.0.1              # Redis client used to connect to ElastiCache for caching
+python-dotenv==1.0.0      # loads environment variables from a .env file during local development
+gunicorn==21.2.0          # production-grade web server that runs the Flask app inside the container
