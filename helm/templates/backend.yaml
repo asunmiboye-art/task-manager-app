@@ -20,11 +20,17 @@ spec:
             - containerPort: {{ .Values.backend.port }}  # the port Flask listens on inside the container
           env:
             - name: DATABASE_URL
-              value: {{ .Values.backend.env.DATABASE_URL | quote }}  # PostgreSQL connection string passed as environment variable
+              valueFrom:
+                secretKeyRef:
+                  name: backend-secret   # reads from the Kubernetes Secret created manually on the cluster — never stored in Git
+                  key: DATABASE_URL
             - name: REDIS_HOST
-              value: {{ .Values.backend.env.REDIS_HOST | quote }}    # Redis hostname passed as environment variable
+              valueFrom:
+                secretKeyRef:
+                  name: backend-secret   # same Secret, different key
+                  key: REDIS_HOST
             - name: REDIS_PORT
-              value: {{ .Values.backend.env.REDIS_PORT | quote }}    # Redis port passed as environment variable
+              value: {{ .Values.backend.env.REDIS_PORT | quote }}    # Redis port is not sensitive — safe to keep in values.yaml
           livenessProbe:
             httpGet:
               path: /health               # Kubernetes calls this endpoint to check if the pod is alive
