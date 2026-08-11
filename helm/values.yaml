@@ -5,8 +5,8 @@ backend:
   replicas: 2            # run 2 backend pods so if one crashes the other keeps serving traffic
   port: 5000             # the port the Flask app listens on inside the container
   env:
-    DATABASE_URL: ""     # PostgreSQL connection string — set to the RDS endpoint after terraform apply
-    REDIS_HOST: ""       # Redis hostname — set to the ElastiCache endpoint after terraform apply
+    DATABASE_URL: "postgresql://taskadmin:TaskManager2024!@task-manager-dev.cqfqq28w00rq.us-east-1.rds.amazonaws.com/taskmanager"     # PostgreSQL connection string
+    REDIS_HOST: "task-manager-dev.gvunag.0001.use1.cache.amazonaws.com"       # Redis hostname — ElastiCache endpoint
     REDIS_PORT: "6379"   # Redis port — 6379 is the default Redis port
 
 frontend:
@@ -22,4 +22,4 @@ service:
 ingress:
   enabled: true                        # enable the Ingress resource to expose the app externally
   className: nginx                     # use the nginx ingress controller to handle routing
-  host: task-manager.example.com       # the domain name the app will be accessible at — replace with your real domain
+  host: afb0409d2bcfe4c39932c1e4179ea3bf-1792883322.us-east-1.elb.amazonaws.com       # load balancer DNS — assigned by AWS when Nginx Ingress Controller was installed
