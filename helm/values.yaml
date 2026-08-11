@@ -1,7 +1,7 @@
 backend:
   image:
-    repository: ""       # ECR URL for the backend image — filled in by GitHub Actions during deployment
-    tag: "latest"        # image tag — GitHub Actions replaces this with the git commit SHA on each deploy
+    repository: "137097287818.dkr.ecr.us-east-1.amazonaws.com/task-manager-backend"       # ECR URL for the backend image — filled in by GitHub Actions during deployment
+    tag: "83996402895c2aa7bb421468dff1de3028863ebe"        # image tag — GitHub Actions replaces this with the git commit SHA on each deploy
   replicas: 2            # run 2 backend pods so if one crashes the other keeps serving traffic
   port: 5000             # the port the Flask app listens on inside the container
   env:
@@ -11,8 +11,8 @@ backend:
 
 frontend:
   image:
-    repository: ""       # ECR URL for the frontend image — filled in by GitHub Actions during deployment
-    tag: "latest"        # image tag — GitHub Actions replaces this with the git commit SHA on each deploy
+    repository: "137097287818.dkr.ecr.us-east-1.amazonaws.com/task-manager-frontend"       # ECR URL for the frontend image — filled in by GitHub Actions during deployment
+    tag: "83996402895c2aa7bb421468dff1de3028863ebe"        # image tag — GitHub Actions replaces this with the git commit SHA on each deploy
   replicas: 2            # run 2 frontend pods for availability
   port: 80               # the port nginx listens on inside the container
 
