@@ -48,8 +48,9 @@ jobs:
         env:
           REGISTRY: ${{ steps.login-ecr.outputs.registry }}  # the ECR registry URL from the login step
         run: |
-          sed -i "s|repository: \"\"|repository: \"$REGISTRY/$ECR_BACKEND\"|" helm/values.yaml  # replace empty repository with the real ECR URL
-          sed -i "s|tag: \"latest\"|tag: \"${{ github.sha }}\"|" helm/values.yaml               # replace latest tag with the exact commit SHA
+          sed -i "0,/repository: \"\"/s|repository: \"\"|repository: \"$REGISTRY/$ECR_BACKEND\"|" helm/values.yaml   # replace first empty repository with backend ECR URL
+          sed -i "0,/repository: \"\"/s|repository: \"\"|repository: \"$REGISTRY/$ECR_FRONTEND\"|" helm/values.yaml  # replace second empty repository with frontend ECR URL
+          sed -i "s|tag: \"latest\"|tag: \"${{ github.sha }}\"|g" helm/values.yaml                                    # replace all latest tags with the exact commit SHA
 
       - name: Commit updated values.yaml
         run: |
