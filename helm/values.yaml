@@ -5,9 +5,9 @@ backend:
   replicas: 2            # run 2 backend pods so if one crashes the other keeps serving traffic
   port: 5000             # the port the Flask app listens on inside the container
   env:
-    DATABASE_URL: "postgresql://taskadmin:TaskManager2024!@task-manager-dev.cqfqq28w00rq.us-east-1.rds.amazonaws.com/taskmanager"     # PostgreSQL connection string
-    REDIS_HOST: "task-manager-dev.gvunag.0001.use1.cache.amazonaws.com"       # Redis hostname — ElastiCache endpoint
-    REDIS_PORT: "6379"   # Redis port — 6379 is the default Redis port
+    DATABASE_URL: ""    # injected at runtime from backend-secret Kubernetes Secret via secretKeyRef
+    REDIS_HOST: ""      # injected at runtime from backend-secret Kubernetes Secret via secretKeyRef
+    REDIS_PORT: "6379"  # Redis port — 6379 is the default Redis port
 
 frontend:
   image:
