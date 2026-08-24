@@ -37,24 +37,25 @@ kind: Ingress
 metadata:
   name: task-manager
   annotations:
-    nginx.ingress.kubernetes.io/rewrite-target: /  # strip the path prefix before forwarding to the backend service
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+    nginx.ingress.kubernetes.io/use-regex: "true"
 spec:
-  ingressClassName: {{ .Values.ingress.className }}  # use the nginx ingress controller
+  ingressClassName: {{ .Values.ingress.className }}
   rules:
-    - host: {{ .Values.ingress.host }}  # only handle traffic for this domain name
+    - host: {{ .Values.ingress.host }}
       http:
         paths:
-          - path: /          # route all root traffic to the frontend
-            pathType: Prefix
-            backend:
-              service:
-                name: frontend
-                port:
-                  number: {{ .Values.frontend.port }}
-          - path: /api       # route all /api traffic to the backend Flask app
+          - path: /api(/|$)(.*)
             pathType: Prefix
             backend:
               service:
                 name: backend
                 port:
                   number: {{ .Values.backend.port }}
+          - path: /()(.*)
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: {{ .Values.frontend.port }}
